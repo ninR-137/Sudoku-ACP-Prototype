@@ -20,6 +20,7 @@ import java.util.Locale;
 
 // Reads the values of a warped, square Sudoku image: cuts it into cells, isolates the digit in
 // each cell and classifies it. Has no UI dependencies so it can be driven from tests.
+// Only 9x9 boards are read here; readBoard hands 16x16 and 25x25 boards to LargeGridOcr.
 public class SudokuOcr {
     private static final String TAG = "SudokuOcr";
 
@@ -48,12 +49,17 @@ public class SudokuOcr {
     }
 
     private final DigitRecognizer digitRecognizer;
+    // Reads 16x16 and 25x25 boards; this class only reads 9x9
+    private final LargeGridOcr largeGridOcr;
 
     public SudokuOcr(DigitRecognizer digitRecognizer) {
         this.digitRecognizer = digitRecognizer;
+        this.largeGridOcr = new LargeGridOcr(digitRecognizer);
     }
 
     public Result readBoard(Mat grayBoard, int n) {
+        if (n != 9) return largeGridOcr.readBoard(grayBoard, n);
+
         Result result = new Result(n * n);
 
         Mat fullImage = new Mat();
