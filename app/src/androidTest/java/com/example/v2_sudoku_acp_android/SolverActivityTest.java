@@ -103,9 +103,13 @@ public class SolverActivityTest {
                     String text = cell(activity, i).getText().toString();
                     assertFalse("Cell " + i + " left empty", text.isEmpty());
                     values[i] = Integer.parseInt(text);
-                    if (!clues[i].equals(".")) {
+                    boolean isClue = !clues[i].equals(".");
+                    if (isClue) {
                         assertEquals("Clue " + i + " changed", Integer.parseInt(clues[i]), values[i]);
                     }
+                    // Clues blue, filled-in cells black
+                    assertEquals("Cell " + i + " color", isClue ? Color.BLUE : Color.BLACK,
+                            cell(activity, i).getCurrentTextColor());
                 }
                 assertValidSolution(n, values);
             });

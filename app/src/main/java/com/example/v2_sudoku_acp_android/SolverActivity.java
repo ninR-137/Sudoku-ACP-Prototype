@@ -231,7 +231,7 @@ public class SolverActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 setSolving(false);
-                showSolution(solution);
+                showSolution(puzzle, solution);
             });
         });
     }
@@ -244,13 +244,15 @@ public class SolverActivity extends AppCompatActivity {
         }
     }
 
-    private void showSolution(String solution) {
+    // Fills in the solution: the puzzle's clues in blue, the cells the solver filled in black
+    private void showSolution(String puzzle, String solution) {
         if (solution != null && solution.length() == n * n) {
             for (int i = 0; i < solution.length(); i++) {
                 char c = solution.charAt(i);
                 if (c != '.') {
                     cellArray[i].setText(String.valueOf(fromSolverChar(c)));
-                    cellArray[i].setTextColor(Color.BLACK); // Solution in black
+                    boolean isClue = puzzle.charAt(i) != '.';
+                    cellArray[i].setTextColor(isClue ? Color.BLUE : Color.BLACK);
                 }
             }
             solved = true;
