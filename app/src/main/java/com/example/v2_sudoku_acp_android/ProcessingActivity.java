@@ -215,12 +215,22 @@ public class ProcessingActivity extends AppCompatActivity {
                     + " from " + (getIntent().getStringExtra("image_path") != null ? "camera" : "gallery")
                     + ", mean brightness " + Math.round(Core.mean(gray).val[0])
                     + ", " + found.size() + " candidate(s)");
+            // Screenshots and tightly cropped scans have no margin, so the board's outline is the
+            // image edge and is not found. Offer the whole image as the board instead.
+            boolean wholeImage = found.isEmpty();
+            if (wholeImage) {
+                int w = gray.cols() - 1, h = gray.rows() - 1;
+                found.add(new MatOfPoint2f(new Point(0, 0), new Point(w, 0), new Point(w, h), new Point(0, h)));
+            }
             gray.release();
 
             for (MatOfPoint2f rect : detectedRectangles) rect.release();
             detectedRectangles.clear();
             detectedRectangles.addAll(found);
-            runOnUiThread(this::drawDetectionUI);
+            runOnUiThread(() -> {
+                drawDetectionUI();
+                if (wholeImage) tvProcessingStatus.setText("No board outline found: tap to use the whole image");
+            });
         });
     }
 
