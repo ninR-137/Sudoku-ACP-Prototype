@@ -10,6 +10,7 @@ import android.provider.MediaStore;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -179,7 +180,16 @@ public class SolverActivity extends AppCompatActivity {
                 cell.setLayoutParams(params);
 
                 cell.setGravity(Gravity.CENTER);
-                cell.setTextSize(n > 16 ? 12 : 18);
+                if (n == 9) {
+                    cell.setTextSize(18);
+                } else {
+                    // Small cells (about 63 px for 16x16 on a 1080 px screen): the EditText's default
+                    // padding would leave no room and hide the text, so drop it and size the text to
+                    // fit two digits in the cell
+                    cell.setPadding(0, 0, 0, 0);
+                    cell.setIncludeFontPadding(false);
+                    cell.setTextSize(TypedValue.COMPLEX_UNIT_PX, cellSize * 0.45f);
+                }
                 cell.setTextColor(Color.BLACK);
                 cell.setInputType(InputType.TYPE_CLASS_NUMBER);
                 cell.setBackground(null);
