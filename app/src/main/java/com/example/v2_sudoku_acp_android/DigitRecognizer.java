@@ -130,6 +130,30 @@ public class DigitRecognizer {
         return maxIdx;
     }
 
+    // Probabilities for digits 0-9, or null if the model is not loaded or the bitmap is not 28x28.
+    // Used by LargeGridOcr, which combines the scores of two digits; recognize() is unchanged.
+    public float[] probabilities(Bitmap bitmap) {
+        if (!isLoaded || bitmap == null
+                || bitmap.getWidth() != INPUT_SIZE || bitmap.getHeight() != INPUT_SIZE) {
+            return null;
+        }
+
+        ByteBuffer inputBuffer = ByteBuffer.allocateDirect(4 * PIXEL_COUNT);
+        inputBuffer.order(ByteOrder.nativeOrder());
+        int[] pixels = new int[PIXEL_COUNT];
+        bitmap.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE);
+        for (int pixel : pixels) {
+            int r = (pixel >> 16) & 0xFF;
+            int g = (pixel >> 8) & 0xFF;
+            int b = pixel & 0xFF;
+            inputBuffer.putFloat((r + g + b) / 3.0f / 255.0f);
+        }
+
+        float[][] output = new float[1][10];
+        tflite.run(inputBuffer, output);
+        return output[0];
+    }
+
     public void close() {
         if (tflite != null) {
             tflite.close();
