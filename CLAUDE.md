@@ -15,7 +15,7 @@ Thesis prototype: an Android app (Java, single `:app` module, package `com.examp
 sh gradlew assembleDebug            # build APK; also compiles libnative-lib.so via CMake for 4 ABIs
 sh gradlew installDebug             # install on a connected device/emulator
 sh gradlew lint                     # Android lint
-sh gradlew :app:externalNativeBuildDebug   # rebuild only the C++ solver
+sh gradlew :app:externalNativeBuildDebug   # rebuild only the C++ solverq
 sh gradlew testDebugUnitTest --tests "com.example.v2_sudoku_acp_android.ExampleUnitTest"
 sh gradlew connectedDebugAndroidTest       # instrumented tests, needs a device
 ```
@@ -63,6 +63,8 @@ All hand-offs are an image file in `getExternalFilesDir(null)` (lossless PNG for
 
 `SudokuOcr.readBoard(Mat gray, int n)` has no UI dependencies and returns a per-cell value (`EMPTY`, `UNREADABLE` or the digit) plus the 28x28 model inputs.
 
+`SudokuOcr` itself reads only 9x9 boards, which work well; keep changes for 16x16 and 25x25 out of it. `readBoard` hands those sizes to `LargeGridOcr`, which uses the same thresholding and empty-cell checks (below) but then reads two-digit numbers: it keeps the tallest blob plus a second one of similar height on the same line, merges horizontally overlapping pieces, also tries splitting a single wide blob (touching digits), reads each digit with `DigitRecognizer.probabilities`, and picks the most likely number valid on the board (1-9 for one digit, 10-n for two). Its debug image is the model inputs side by side (56x28 for two digits).
+
 Per cell (`extractDigitForMnist`): 5% inset, Gaussian blur, adaptive threshold (block 49, C 3), `clearBorderBand` zeroes a frame to remove grid lines, a 3x3 morphological open removes specks, then the largest contour passing the area/size/aspect filters is taken as the digit. Empty cells are decided here, before the model runs, by three checks whose cutoffs are the constants at the top of the class: minimum blob height, a grid-line test (blob starts at the blanked frame and spans most of that edge), and minimum grey-level contrast between the blob and the paper. The surviving blob is scaled to fit 20px and centered on a 28x28 black canvas (MNIST layout, white digit on black).
 
 `DigitRecognizer` loads the model named by `MODEL_FILE` from `app/src/main/assets/` (several `.tflite` iterations are kept there; only that constant decides which one is used), feeds 28x28 float32 in [0,1], expects a 10-class output, and returns -1 below `CONFIDENCE_THRESHOLD`, which the UI renders as a red `NA`.
@@ -91,7 +93,7 @@ The UI works in decimal: every cell holds a number from 1 to n. `SolverActivity.
 
 The solve runs on a single-thread executor; the button and cells are disabled until it returns. The native call cannot be cancelled, so it runs to completion (at most the 10 s timeout) even if the activity is destroyed.
 
-OCR is still the limit for large grids: the digit model reads one 0-9 digit per cell, so two-digit clues on 16x16 and 25x25 boards have to be typed in.
+Two-digit reading for 16x16 and 25x25 (`LargeGridOcr`) has only been tested on three clean 16x16 screen captures so far, not on phone photos, handwriting or 25x25 boards.
 
 `Board` holds a `ValueSet` (bitset of candidates) per cell; `SetCell` propagates constraints, which is the "constraint propagation" part of MCAS that both ACS variants rely on.
 
@@ -101,5 +103,6 @@ The rest of `app/src/main/cpp/` is the upstream MCAS research repository copied 
 
 ## Existing docs
 
+- `docs/CODE_GUIDE.md` — walkthrough of every active Java file and method, with a call-flow diagram, design decisions and likely review questions. Line links are as of commit 4fc196d; update them when the code moves.
 - `app/src/main/cpp/SOLVER_INTEGRATION_README.md` — JNI integration notes; accurate.
 - `IMAGE_PROCESSING_DOCUMENTATION.md` — partly stale: it describes a Java backtracking `SudokuSolver`, a `PolygonSelectionView`, and OpenCV 4.13, none of which match the code (solver is native MCAS, OpenCV is 4.10.0). Trust the code over it.
